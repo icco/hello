@@ -3,7 +3,7 @@
 
   <head>
     <title>Hello</title>
-    <script type="module">
+    <script type="module" nonce="{{ .Nonce }}">
       import { onCLS, onINP, onLCP, onFCP, onFID, onTTFB } from 'https://unpkg.com/web-vitals@4?module';
 
       function sendToAnalytics(metric) {

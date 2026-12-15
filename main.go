@@ -110,6 +110,15 @@ func run() error {
 	return nil
 }
 
+const csp = "default-src 'none'; " +
+	"script-src 'self' $NONCE https://unpkg.com; " +
+	"connect-src 'self' https://reportd.natwelch.com; " +
+	"base-uri 'none'; " +
+	"form-action 'none'; " +
+	"frame-ancestors 'none'; " +
+	"report-uri https://reportd.natwelch.com/report/hello; " +
+	"report-to default"
+
 // router builds the HTTP handler, wrapped with otelhttp (excluding /metrics).
 func router(log *zap.SugaredLogger, metricsHandler http.Handler) http.Handler {
 	secureMiddleware := secure.New(secure.Options{
@@ -118,7 +127,7 @@ func router(log *zap.SugaredLogger, metricsHandler http.Handler) http.Handler {
 		FrameDeny:             true,
 		ContentTypeNosniff:    true,
 		BrowserXssFilter:      true,
-		ContentSecurityPolicy: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; connect-src 'self' https://reportd.natwelch.com; report-uri https://reportd.natwelch.com/report/hello; report-to default",
+		ContentSecurityPolicy: csp,
 		ReferrerPolicy:        "no-referrer",
 		FeaturePolicy:         "geolocation 'none'; midi 'none'; sync-xhr 'none'; microphone 'none'; camera 'none'; magnetometer 'none'; gyroscope 'none'; fullscreen 'none'; payment 'none'; usb 'none'",
 	})
@@ -183,13 +192,17 @@ func hello(format string) http.HandlerFunc {
 				l.Errorw("render json", zap.Error(err))
 			}
 		case "html":
-			if err := re.HTML(w, http.StatusOK, "hello", resp); err != nil {
+			if err := re.HTML(w, http.StatusOK, "hello", helloPage{Nonce: secure.CSPNonce(r.Context())}); err != nil {
 				l.Errorw("render html", zap.Error(err))
 			}
 		default:
 			http.Error(w, "invalid format", http.StatusBadRequest)
 		}
 	}
+}
+
+type helloPage struct {
+	Nonce string
 }
 
 func twoOhFour(w http.ResponseWriter, _ *http.Request) {
