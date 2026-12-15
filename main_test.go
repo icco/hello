@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
-	"strings"
 	"testing"
 
 	"go.uber.org/zap"
@@ -24,7 +23,15 @@ func TestContentSecurityPolicy(t *testing.T) {
 	if m == nil {
 		t.Fatalf("CSP has no nonce: %q", got)
 	}
-	if want := strings.ReplaceAll(csp, "$NONCE", m[0]); got != want {
+	want := "default-src 'none'; " +
+		"script-src 'self' " + m[0] + " https://unpkg.com; " +
+		"connect-src 'self' https://reportd.natwelch.com; " +
+		"base-uri 'none'; " +
+		"form-action 'none'; " +
+		"frame-ancestors 'none'; " +
+		"report-uri https://reportd.natwelch.com/report/hello; " +
+		"report-to default"
+	if got != want {
 		t.Errorf("CSP = %q, want %q", got, want)
 	}
 	attr := regexp.MustCompile(`<script type="module" nonce="([^"]+)">`).FindStringSubmatch(rec.Body.String())
